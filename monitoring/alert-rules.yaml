@@ -1,0 +1,62 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: shop-api-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: shop-api-slo
+      interval: 30s
+      rules:
+        - alert: ShopAPIHighErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total[5m]))
+            ) > 0.01
+          for: 5m
+          labels:
+            severity: critical
+            service: shop-api
+          annotations:
+            summary: Shop API error rate above SLO (1%)
+            description: "5xx error ratio is {{ $value | humanizePercentage }} over the last 5 minutes."
+
+        - alert: ShopAPIHighLatencyP99
+          expr: |
+            histogram_quantile(0.99,
+              sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+            service: shop-api
+          annotations:
+            summary: Shop API p99 latency above 500ms
+            description: "p99 latency is {{ $value }}s (SLO target: 500ms)."
+
+        - alert: ShopAPIDown
+          expr: up{job=~".*shop.*"} == 0
+          for: 2m
+          labels:
+            severity: critical
+            service: shop-api
+          annotations:
+            summary: Shop API targets are down
+            description: Prometheus cannot scrape Shop API metrics.
+
+        - alert: ShopAPIHighCPU
+          expr: |
+            avg(
+              rate(container_cpu_usage_seconds_total{namespace="shop", container="shop-api"}[5m])
+            ) > 0.4
+          for: 3m
+          labels:
+            severity: warning
+            service: shop-api
+          annotations:
+            summary: Shop API pods under sustained CPU load
+            description: Average CPU usage is high; HPA may scale replicas.

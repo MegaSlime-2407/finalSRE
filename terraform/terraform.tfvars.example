@@ -1,0 +1,10 @@
+cluster_name           = "shop-prr"
+namespace              = "shop"
+monitoring_namespace   = "monitoring"
+shop_image             = "ghcr.io/YOUR_GITHUB_ORG/shop-api:latest"
+shop_replicas          = 2
+hpa_min_replicas       = 2
+hpa_max_replicas       = 8
+hpa_cpu_target_percent = 60
+grafana_admin_password = "changeme-prr"
+kind_worker_nodes      = 2

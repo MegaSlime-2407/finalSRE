@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShopAPI — E‑commerce Storefront</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/css/style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="logo">
+          <span class="logo-mark">S</span>
+          ShopAPI
+        </a>
+        <div class="header-actions">
+          <span id="api-status" class="status-pill ok">
+            <span class="dot"></span>
+            <span>API healthy</span>
+          </span>
+          <button type="button" id="cart-btn" class="cart-btn" aria-label="View orders">
+            Orders
+            <span id="cart-count" class="cart-count">0</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="hero">
+        <h1>Tech essentials, shipped fast</h1>
+        <p>Browse our catalog and place orders through the ShopAPI microservice.</p>
+      </section>
+
+      <p class="section-title">Catalog</p>
+      <section id="product-grid" class="product-grid" aria-live="polite">
+        <div class="loading" style="grid-column: 1 / -1">
+          <div class="spinner"></div>
+          <p>Loading catalog…</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Powered by <code>ShopAPI</code> ·
+        <a href="/health">/health</a> ·
+        <a href="/metrics">/metrics</a> ·
+        <a href="/docs">API docs</a>
+      </p>
+    </footer>
+
+    <div id="overlay" class="overlay" aria-hidden="true"></div>
+
+    <aside id="orders-panel" class="orders-panel" aria-label="Your orders">
+      <div class="panel-header">
+        <h2>Your orders</h2>
+        <button type="button" id="close-panel" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div id="orders-list" class="orders-list">
+        <p class="orders-empty">No orders yet.</p>
+      </div>
+    </aside>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="/static/js/shop.js" defer></script>
+  </body>
+</html>

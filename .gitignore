@@ -1,0 +1,15 @@
+terraform/shop-prr-config
+terraform/*.tfstate*
+terraform/.terraform/
+
+.terraform/
+*.tfstate*
+*.tfvars
+!terraform/terraform.tfvars.example
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+*.log
+locust-report.html

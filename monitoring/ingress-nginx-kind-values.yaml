@@ -1,0 +1,19 @@
+# kind: control-plane has ingress-ready=true and host ports 80/8080, 443/8443
+controller:
+  hostPort:
+    enabled: true
+    ports:
+      http: 80
+      https: 443
+  service:
+    type: ClusterIP
+  publishService:
+    enabled: false
+  nodeSelector:
+    ingress-ready: "true"
+  tolerations:
+    - key: node-role.kubernetes.io/control-plane
+      operator: Equal
+      effect: NoSchedule
+  admissionWebhooks:
+    enabled: false

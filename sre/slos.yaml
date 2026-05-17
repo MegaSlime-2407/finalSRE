@@ -1,0 +1,71 @@
+service: shop-api
+owner: sre-team
+review_window: 30d
+
+slis:
+  - name: availability
+    description: Proportion of successful HTTP responses (non-5xx)
+    type: ratio
+    good_events: sum(rate(http_requests_total{status!~"5.."}[5m]))
+    valid_events: sum(rate(http_requests_total[5m]))
+    unit: percent
+
+  - name: latency_p99
+    description: 99th percentile request latency
+    type: latency
+    query: |
+      histogram_quantile(0.99,
+        sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+      )
+    unit: seconds
+
+  - name: throughput
+    description: Successful requests per second
+    type: counter
+    query: sum(rate(http_requests_total{status=~"2.."}[5m]))
+    unit: rps
+
+slos:
+  - name: availability
+    sli: availability
+    target: 99.9
+    error_budget_percent: 0.1
+    window: 30d
+    alerting:
+      burn_rate_fast: 14.4
+      burn_rate_slow: 6
+
+  - name: latency
+    sli: latency_p99
+    target: 0.5
+    comparator: lte
+    unit: seconds
+    window: 30d
+    description: 99% of requests complete within 500ms
+
+  - name: throughput_capacity
+    sli: throughput
+    target: 100
+    comparator: gte
+    unit: rps
+    window: 7d
+    description: Sustain at least 100 RPS under normal load
+
+autoscaling:
+  min_replicas: 2
+  max_replicas: 8
+  target_cpu_utilization: 60
+  scale_up_aggressive: true
+  scale_down_stabilization_seconds: 60
+
+load_testing:
+  tool: locust
+  scenarios:
+    - name: spike
+      users: 200
+      spawn_rate: 20
+      duration: 5m
+    - name: steady
+      users: 50
+      spawn_rate: 5
+      duration: 10m
