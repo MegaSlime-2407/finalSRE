@@ -20,14 +20,29 @@ On push to `main`:
 
 ### One-time GitHub setup
 
-1. Push this repo to [MegaSlime-2407/finalSRE](https://github.com/MegaSlime-2407/finalSRE).
+1. Repo: [MegaSlime-2407/finalSRE](https://github.com/MegaSlime-2407/finalSRE)
 2. **Settings → Actions → General** — allow workflows to write packages.
-3. **Settings → Secrets → Actions** — add `KUBE_CONFIG`:
-   ```bash
-   kind get kubeconfig --name shop-prr | base64 | pbcopy
-   ```
-4. **Settings → Environments** — create `production` (optional; used by deploy job).
-5. Make the GHCR package **public** (or configure imagePullSecrets) so kind can pull:
-   - After first workflow run: **Packages → finalsre/shop-api → Package settings → Change visibility**.
+3. After the first CI run, make the GHCR package **public**:  
+   **Packages → finalsre/shop-api → Package settings → Change visibility**.
+
+### Deploy after CI (local kind)
+
+GitHub-hosted runners cannot reach a kind cluster on your laptop. After CI pushes the image:
+
+```bash
+./scripts/deploy-from-ci.sh          # uses current git SHA
+# or
+./scripts/deploy-from-ci.sh b758901  # specific commit from Actions
+```
+
+**PRR screenshot:** [Actions → CI/CD](https://github.com/MegaSlime-2407/finalSRE/actions) — green **test** + **build-and-push** jobs.
+
+### Optional: deploy from Actions (cloud cluster)
+
+Set repository variable `ENABLE_K8S_DEPLOY` = `true` and secret `KUBE_CONFIG` (base64 kubeconfig for a **reachable** cluster, not local kind).
+
+### Optional: self-hosted runner on your Mac
+
+Register a runner, then use workflow **Deploy to kind (self-hosted)** — see `.github/workflows/deploy-kind.yml`.
 
 See [PRR_GUIDE.md](PRR_GUIDE.md) for observability screenshots and load testing.

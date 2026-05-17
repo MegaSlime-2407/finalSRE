@@ -5,6 +5,7 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -46,12 +47,10 @@ jobs:
   build-and-push:
     needs: test
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
       packages: write
-    outputs:
-      image_tag: ${{ steps.meta.outputs.tags }}
     steps:
       - uses: actions/checkout@v4
 
@@ -79,16 +78,32 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
+      - name: CI summary
+        if: github.ref == 'refs/heads/main'
+        run: |
+          {
+            echo "### Image published"
+            echo "\`${{ env.IMAGE_NAME }}:${{ github.sha }}\`"
+            echo ""
+            echo "Deploy to local kind:"
+            echo "\`\`\`bash"
+            echo "./scripts/deploy-from-ci.sh ${{ github.sha }}"
+            echo "\`\`\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Deploy to cluster reachable from the runner (cloud K8s or self-hosted runner).
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'MegaSlime-2407/finalSRE'
+    if: |
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main' &&
+      vars.ENABLE_K8S_DEPLOY == 'true'
     environment: production
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up kubectl
-        uses: azure/setup-kubectl@v4
+      - uses: azure/setup-kubectl@v4
 
       - name: Configure kubeconfig
         env:
@@ -97,6 +112,7 @@ jobs:
           mkdir -p "$HOME/.kube"
           echo "$KUBE_CONFIG" | base64 -d > "$HOME/.kube/config"
           chmod 600 "$HOME/.kube/config"
+          kubectl cluster-info
 
       - name: Deploy to cluster
         env:

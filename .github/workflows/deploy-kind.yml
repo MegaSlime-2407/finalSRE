@@ -1,0 +1,48 @@
+name: Deploy to kind (self-hosted)
+
+# Run on your Mac where kind is running. Register a self-hosted runner first:
+# https://github.com/MegaSlime-2407/finalSRE/settings/actions/runners/new
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Git commit SHA (from CI build)
+        required: true
+  workflow_run:
+    workflows: [CI/CD]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy-kind:
+    runs-on: self-hosted
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success')
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to kind
+        env:
+          IMAGE: ghcr.io/megaslime-2407/finalsre/shop-api:${{ steps.tag.outputs.tag }}
+        run: |
+          echo "$IMAGE"
+          docker pull "$IMAGE"
+          kind load docker-image "$IMAGE" --name shop-prr
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+          kubectl apply -f k8s/hpa.yaml
+          kubectl set image deployment/shop-api shop-api="$IMAGE" -n shop
+          kubectl rollout status deployment/shop-api -n shop --timeout=180s
+          kubectl get pods,hpa,svc -n shop
